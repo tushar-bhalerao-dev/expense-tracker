@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+main{max-width:760px;margin:auto;padding:32px 20px}h1{margin:0}.sub{color:#64748b}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px}.card strong{display:block;font-size:26px;margin-top:6px}
+.income{color:#047857}.expense{color:#b91c1c}form{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px}
+button{padding:12px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}
+.filters{display:flex;gap:8px;margin:20px 0;flex-wrap:wrap}.filters button{background:#fff;color:#334155;border:1px solid #cbd5e1}
+.filters button.active{background:#0f172a;color:#fff}ul{list-style:none;padding:0;display:grid;gap:10px}
+li{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.meta{color:#64748b;font-size:14px}.delete{background:#fff;color:#b91c1c;border:1px solid #fecaca;padding:8px 12px}
+.empty{text-align:center;color:#64748b;padding:28px}footer{text-align:center;color:#64748b;padding:20px}
+@media(max-width:640px){.summary,.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Expense Tracker</h1>
+<p class="sub">Track income and expenses. Your data stays in this browser.</p>
+<section class="summary">
+<div class="card">Balance<strong id="balance">Rs. 0</strong></div>
+<div class="card">Income<strong id="incomeTotal" class="income">Rs. 0</strong></div>
+<div class="card">Expenses<strong id="expenseTotal" class="expense">Rs. 0</strong></div>
+</section>
+<form id="txnForm">
+<input id="title" required minlength="2" placeholder="Title, e.g. Groceries" aria-label="Title">
+<div class="row">
+<input id="amount" required type="number" min="1" step="0.01" placeholder="Amount" aria-label="Amount">
+<select id="type" aria-label="Type"><option value="expense">Expense</option><option value="income">Income</option></select>
+</div>
+<div class="row">
+<select id="category" aria-label="Category"><option>Food</option><option>Travel</option><option>Shopping</option><option>Bills</option><option>Salary</option><option>Other</option></select>
+<input id="date" type="date" required aria-label="Date">
+</div>
+<button type="submit">Add transaction</button>
+</form>
+<div class="filters" id="filters"></div>
+<ul id="list"></ul>
+<p id="empty" class="empty" hidden>No transactions in this view yet.</p>
+<footer>Built by Tushar Bhalerao with HTML5, CSS3 and JavaScript.</footer>
+</main>
+<script>
+const money=n=>'Rs. '+Math.abs(n).toLocaleString('en-IN');
+let txns=JSON.parse(localStorage.getItem('expense-tracker')||'[]');
+let filter='All';
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem('expense-tracker',JSON.stringify(txns));}
+function renderFilters(){
+ const cats=['All','Income','Expense','Food','Travel','Shopping','Bills','Salary','Other'];
+ document.getElementById('filters').innerHTML=cats.map(c=>'<button data-f="'+c+'" class="'+(c===filter?'active':'')+'">'+c+'</button>').join('');
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;render();});
+}
+function render(){
+ const income=txns.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+ const expense=txns.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+ document.getElementById('balance').textContent=(income-expense<0?'-':'')+money(income-expense);
+ document.getElementById('incomeTotal').textContent=money(income);
+ document.getElementById('expenseTotal').textContent=money(expense);
+ const visible=txns.filter(t=>filter==='All'||t.category===filter||t.type===filter.toLowerCase());
+ document.getElementById('empty').hidden=visible.length>0;
+ document.getElementById('list').innerHTML=visible.map(t=>'<li><div><strong>'+t.title+'</strong><div class="meta">'+t.category+' · '+t.date+'</div></div><strong class="'+t.type+'">'+(t.type==='income'?'+':'-')+money(t.amount)+'</strong><button class="delete" onclick="removeTxn('+t.id+')">Delete</button></li>').join('');
+ renderFilters();
+}
+function removeTxn(id){txns=txns.filter(t=>t.id!==id);save();render();}
+document.getElementById('txnForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ txns.unshift({id:Date.now(),title:document.getElementById('title').value.trim(),amount:Number(document.getElementById('amount').value),type:document.getElementById('type').value,category:document.getElementById('category').value,date:document.getElementById('date').value});
+ save();render();e.target.reset();document.getElementById('date').value=new Date().toISOString().slice(0,10);
+});
+render();
+</script>
+</body>
+</html>
